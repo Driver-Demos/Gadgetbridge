@@ -86,6 +86,7 @@ import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.SetD
 import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.SetFileFlagsMessage;
 import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.SupportedFileTypesMessage;
 import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.SystemEventMessage;
+import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.status.GenericStatusMessage;
 import nodomain.freeyourgadget.gadgetbridge.service.devices.garmin.messages.status.NotificationSubscriptionStatusMessage;
 import nodomain.freeyourgadget.gadgetbridge.util.FileUtils;
 import nodomain.freeyourgadget.gadgetbridge.util.GB;
@@ -226,6 +227,7 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
         }
 
 
+        LOG.info("Incoming message: {}/{}: {}", parsedMessage, parsedMessage.getGarminMessage(), GB.hexdump(message));
         /*
         the handler elaborates the followup message but might change the status message since it does
         check the integrity of the incoming message payload. Hence we let the handlers elaborate the
@@ -246,13 +248,13 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
             evaluateGBDeviceEvent(event);
         }
 
-        communicator.sendMessage("send status", parsedMessage.getAckBytestream()); //send status message
+        sendAck("send status", parsedMessage); //send status message
 
         sendOutgoingMessage("send reply", parsedMessage); //send reply if any
 
         sendOutgoingMessage("send followup", followup); //send followup message if any
 
-        if (parsedMessage instanceof ConfigurationMessage) { //the last forced message exchange
+        if (parsedMessage instanceof GenericStatusMessage && ((GenericStatusMessage) parsedMessage).getGarminMessage() == GFDIMessage.GarminMessage.CONFIGURATION) { //the last forced message exchange
             completeInitialization();
         }
 
@@ -358,14 +360,18 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
 
     @Override
     public void onFetchRecordedData(final int dataTypes) {
-        if (this.supportedFileTypeList.isEmpty()) {
-            LOG.warn("No known supported file types");
-            return;
-        }
 
-        // FIXME respect dataTypes?
+        sendOutgoingMessage("set sync ready", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.SYNC_READY, 0));
+        sendOutgoingMessage("set foreground", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.HOST_DID_ENTER_FOREGROUND, 0));
 
-        sendOutgoingMessage("fetch recorded data", fileTransferHandler.initiateDownload());
+//        if (this.supportedFileTypeList.isEmpty()) {
+//            LOG.warn("No known supported file types");
+//            return;
+//        }
+//
+//        // FIXME respect dataTypes?
+//
+//        sendOutgoingMessage("fetch recorded data", fileTransferHandler.initiateDownload());
     }
 
     @Override
@@ -467,7 +473,17 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
     private void sendOutgoingMessage(final String taskName, final GFDIMessage message) {
         if (message == null)
             return;
+        if (message.getOutgoingMessage() != null)
+            LOG.info("OUTGOING MESSAGE {}: {}", message, GB.hexdump(message.getOutgoingMessage()));
         communicator.sendMessage(taskName, message.getOutgoingMessage());
+    }
+
+    private void sendAck(final String taskName, final GFDIMessage message) {
+        if (message == null)
+            return;
+        if (message.getAckBytestream() != null)
+            LOG.info("OUTGOING ACK {}: {}", message, GB.hexdump(message.getAckBytestream()));
+        communicator.sendMessage(taskName, message.getAckBytestream());
     }
 
     private void sendWeatherConditions(WeatherSpec weather) {
@@ -570,17 +586,22 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
     }
 
     private void completeInitialization() {
-        onSetTime();
-        enableWeather();
+        sendOutgoingMessage("request supported file types", new SupportedFileTypesMessage());
+        sendDeviceSettings();
+
+//        onSetTime();
 
         //following is needed for vivomove style
         sendOutgoingMessage("set sync ready", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.SYNC_READY, 0));
 
         enableBatteryLevelUpdate();
 
-        gbDevice.setUpdateState(GBDevice.State.INITIALIZED, getContext());
+        sendOutgoingMessage("set foreground", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.HOST_DID_ENTER_FOREGROUND, 0));
 
-        sendOutgoingMessage("request supported file types", new SupportedFileTypesMessage());
+
+        gbDevice.setUpdateState(GBDevice.State.INITIALIZED, getContext());
+        gbDevice.sendDeviceUpdateIntent(getContext());
+
 
         if (mFirstConnect) {
             sendOutgoingMessage("set sync complete", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.SYNC_COMPLETE, 0));
@@ -663,6 +684,10 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
                     getDevice().sendDeviceUpdateIntent(getContext());
                 }
                 isBusyFetching = false;
+
+                sendOutgoingMessage("set sync complete", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.SYNC_COMPLETE, 0));
+                sendOutgoingMessage("set background", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.HOST_DID_ENTER_BACKGROUND, 0));
+
                 return;
             }
 
@@ -692,6 +717,11 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
                     GB.signalActivityDataFinish(getDevice());
                     GB.updateTransferNotification(null, "", false, 100, getContext());
                     getDevice().sendDeviceUpdateIntent(getContext());
+                    isBusyFetching = false;
+
+                    sendOutgoingMessage("set sync complete", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.SYNC_COMPLETE, 0));
+                    sendOutgoingMessage("set background", new SystemEventMessage(SystemEventMessage.GarminSystemEventType.HOST_DID_ENTER_BACKGROUND, 0));
+
                 }
             });
         }
@@ -709,12 +739,12 @@ public class GarminSupport extends AbstractBTLESingleDeviceSupport implements IC
         sendOutgoingMessage("enable battery updates", batteryLevelProtobufRequest);
     }
 
-    private void enableWeather() {
+    private void sendDeviceSettings() {
         final Map<SetDeviceSettingsMessage.GarminDeviceSetting, Object> settings = new LinkedHashMap<>(3);
-        settings.put(SetDeviceSettingsMessage.GarminDeviceSetting.AUTO_UPLOAD_ENABLED, false);
+        settings.put(SetDeviceSettingsMessage.GarminDeviceSetting.AUTO_UPLOAD_ENABLED, true);
         settings.put(SetDeviceSettingsMessage.GarminDeviceSetting.WEATHER_CONDITIONS_ENABLED, true);
         settings.put(SetDeviceSettingsMessage.GarminDeviceSetting.WEATHER_ALERTS_ENABLED, false);
-        sendOutgoingMessage("enable weather", new SetDeviceSettingsMessage(settings));
+        sendOutgoingMessage("send device settings", new SetDeviceSettingsMessage(settings));
     }
 
     @Override

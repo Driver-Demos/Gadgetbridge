@@ -82,7 +82,7 @@ public class DeviceInformationMessage extends GFDIMessage {
         writer.writeString(Build.MANUFACTURER);
         writer.writeString(Build.DEVICE);
         writer.writeByte(protocolFlags);
-        return true;
+        return false;
     }
 
     @Override

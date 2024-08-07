@@ -23,6 +23,11 @@ public abstract class GFDIMessage {
     private static int maxPacketSize = 375; //safe default?
     protected final ByteBuffer response = ByteBuffer.allocate(1000);
     protected GFDIStatusMessage statusMessage;
+
+    public GarminMessage getGarminMessage() {
+        return garminMessage;
+    }
+
     protected GarminMessage garminMessage;
 
     public static int getMaxPacketSize() {
@@ -99,6 +104,7 @@ public abstract class GFDIMessage {
         UPLOAD_REQUEST(5003, UploadRequestMessage.class),
         FILE_TRANSFER_DATA(5004, FileTransferDataMessage.class),
         CREATE_FILE(5005, CreateFileMessage.class),
+        FILTER(5007, FilterMessage.class),
         SET_FILE_FLAG(5008, SetFileFlagsMessage.class),
         FIT_DEFINITION(5011, FitDefinitionMessage.class),
         FIT_DATA(5012, FitDataMessage.class),
@@ -111,6 +117,7 @@ public abstract class GFDIMessage {
         NOTIFICATION_CONTROL(5034, NotificationControlMessage.class),
         NOTIFICATION_DATA(5035, NotificationDataMessage.class),
         NOTIFICATION_SUBSCRIPTION(5036, NotificationSubscriptionMessage.class),
+        SYNCHRONIZATION(5037, SynchronizationMessage.class),
         FIND_MY_PHONE_REQUEST(5039, FindMyPhoneRequestMessage.class),
         FIND_MY_PHONE_CANCEL(5040, FindMyPhoneCancelMessage.class),
         MUSIC_CONTROL(5041, MusicControlMessage.class),
