@@ -93,16 +93,6 @@ public abstract class GarminWatchCoordinator extends GarminCoordinator {
     }
 
     @Override
-    public boolean supportsVO2MaxCycling(@NonNull GBDevice device) {
-        return true;
-    }
-
-    @Override
-    public boolean supportsVO2MaxRunning(@NonNull GBDevice device) {
-        return true;
-    }
-
-    @Override
     public boolean supportsActiveCalories(@NonNull GBDevice device) {
         return true;
     }

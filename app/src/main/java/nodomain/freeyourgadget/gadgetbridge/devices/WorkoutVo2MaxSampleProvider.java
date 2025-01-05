@@ -105,7 +105,7 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
 
     @Nullable
     @Override
-    public Vo2MaxSample getLatestSample(final Vo2MaxSample.Type type, final long until) {
+    public Vo2MaxSample getLatestSample(final long until) {
         final BaseActivitySummaryDao summaryDao = session.getBaseActivitySummaryDao();
         final Device dbDevice = DBHelper.findDevice(device, session);
         if (dbDevice == null) {
@@ -115,8 +115,6 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
 
         final DeviceCoordinator coordinator = device.getDeviceCoordinator();
         final QueryBuilder<BaseActivitySummary> qb = summaryDao.queryBuilder();
-
-        addWhereFilter(coordinator, qb, type, device);
 
         if (until != 0) {
             qb.where(BaseActivitySummaryDao.Properties.StartTime.le(new Date(until)));
@@ -133,37 +131,6 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
         return !samples.isEmpty() ? GarminVo2maxSample.fromActivitySummary(samples.get(0)) : null;
     }
 
-    private static void addWhereFilter(final DeviceCoordinator coordinator,
-                                       final QueryBuilder<BaseActivitySummary> qb,
-                                       final Vo2MaxSample.Type type,
-                                       final GBDevice device) {
-        final List<Integer> codes = new ArrayList<>();
-
-        if (coordinator.supportsVO2MaxRunning(device)) {
-            if (type == Vo2MaxSample.Type.ANY || type == Vo2MaxSample.Type.RUNNING) {
-                codes.addAll(Arrays.asList(
-                        ActivityKind.INDOOR_RUNNING.getCode(),
-                        ActivityKind.OUTDOOR_RUNNING.getCode(),
-                        ActivityKind.CROSS_COUNTRY_RUNNING.getCode(),
-                        ActivityKind.RUNNING.getCode()
-                ));
-            }
-        }
-        if (coordinator.supportsVO2MaxCycling(device)) {
-            if (type == Vo2MaxSample.Type.ANY || type == Vo2MaxSample.Type.CYCLING) {
-                codes.addAll(Arrays.asList(
-                        ActivityKind.CYCLING.getCode(),
-                        ActivityKind.INDOOR_CYCLING.getCode(),
-                        ActivityKind.HANDCYCLING.getCode(),
-                        ActivityKind.HANDCYCLING_INDOOR.getCode(),
-                        ActivityKind.OUTDOOR_CYCLING.getCode()
-                ));
-            }
-        }
-
-        qb.where(BaseActivitySummaryDao.Properties.ActivityKind.in(codes));
-    }
-
     private void fillSummaryData(final DeviceCoordinator coordinator,
                                  final Collection<BaseActivitySummary> summaries) {
         ActivitySummaryParser activitySummaryParser = coordinator.getActivitySummaryParser(device, GBApplication.getContext());
@@ -177,7 +144,7 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
     @Nullable
     @Override
     public Vo2MaxSample getLatestSample() {
-        return getLatestSample(Vo2MaxSample.Type.ANY, 0);
+        return getLatestSample(0);
     }
 
     @Nullable
@@ -204,23 +171,16 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
 
     public static class GarminVo2maxSample implements Vo2MaxSample {
         private final long timestamp;
-        private final Type type;
         private final float value;
 
-        public GarminVo2maxSample(final long timestamp, final Type type, final float value) {
+        public GarminVo2maxSample(final long timestamp, final float value) {
             this.timestamp = timestamp;
-            this.type = type;
             this.value = value;
         }
 
         @Override
         public long getTimestamp() {
             return timestamp;
-        }
-
-        @Override
-        public Type getType() {
-            return type;
         }
 
         @Override
@@ -249,26 +209,7 @@ public class WorkoutVo2MaxSampleProvider implements Vo2MaxSampleProvider<Vo2MaxS
                 return null;
             }
 
-            final Vo2MaxSample.Type type;
-            switch (ActivityKind.fromCode(summary.getActivityKind())) {
-                case INDOOR_RUNNING:
-                case OUTDOOR_RUNNING:
-                case CROSS_COUNTRY_RUNNING:
-                case RUNNING:
-                    type = Vo2MaxSample.Type.RUNNING;
-                    break;
-                case CYCLING:
-                case INDOOR_CYCLING:
-                case HANDCYCLING:
-                case HANDCYCLING_INDOOR:
-                case MOTORCYCLING:
-                case OUTDOOR_CYCLING:
-                    type = Vo2MaxSample.Type.CYCLING;
-                    break;
-                default:
-                    type = Vo2MaxSample.Type.ANY;
-            }
-            return new GarminVo2maxSample(summary.getStartTime().getTime(), type, (float) value);
+            return new GarminVo2maxSample(summary.getStartTime().getTime(), (float) value);
         }
     }
 }

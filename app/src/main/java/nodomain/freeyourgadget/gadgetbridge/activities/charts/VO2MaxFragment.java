@@ -65,14 +65,11 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
     protected static final Logger LOG = LoggerFactory.getLogger(VO2MaxFragment.class);
 
     private TextView mDateView;
-    private TextView vo2MaxRunningValue;
-    private TextView vo2MaxCyclingValue;
-    private ImageView vo2MaxRunningGauge;
-    private ImageView vo2MaxCyclingGauge;
+    private TextView vo2MaxValue;
+    private ImageView vo2MaxGauge;
     protected GaugeDrawer gaugeDrawer = new GaugeDrawer();
     private LineChart vo2MaxChart;
-    private RelativeLayout vo2maxCyclingWrapper;
-    private RelativeLayout vo2maxRunningWrapper;
+    private RelativeLayout vo2maxWrapper;
     private GridLayout tilesGridWrapper;
     private int tsFrom;
     GBDevice device;
@@ -86,37 +83,18 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
         View rootView = inflater.inflate(R.layout.fragment_vo2max, container, false);
 
         mDateView = rootView.findViewById(R.id.vo2max_date_view);
-        vo2MaxRunningValue = rootView.findViewById(R.id.vo2max_running_gauge_value);
-        vo2MaxCyclingValue = rootView.findViewById(R.id.vo2max_cycling_gauge_value);
-        vo2MaxRunningGauge = rootView.findViewById(R.id.vo2max_running_gauge);
-        vo2MaxCyclingGauge = rootView.findViewById(R.id.vo2max_cycling_gauge);
+        vo2MaxValue = rootView.findViewById(R.id.vo2max_gauge_value);
+        vo2MaxGauge = rootView.findViewById(R.id.vo2max_gauge);
         vo2MaxChart = rootView.findViewById(R.id.vo2max_chart);
-        vo2maxCyclingWrapper = rootView.findViewById(R.id.vo2max_cycling_card_layout);
-        vo2maxRunningWrapper = rootView.findViewById(R.id.vo2max_running_card_layout);
+        vo2maxWrapper = rootView.findViewById(R.id.vo2max_card_layout);
         tilesGridWrapper = rootView.findViewById(R.id.tiles_grid_wrapper);
         device = getChartsHost().getDevice();
-        if (!supportsVO2MaxCycling(device)) {
-            tilesGridWrapper.removeView(vo2maxCyclingWrapper);
-        }
-        if (!supportsVO2MaxRunning(device)) {
-            tilesGridWrapper.removeView(vo2maxRunningWrapper);
-        }
         setupVO2MaxChart();
         refresh();
         setupLegend(vo2MaxChart);
 
 
         return rootView;
-    }
-
-    public boolean supportsVO2MaxCycling(GBDevice device) {
-        DeviceCoordinator coordinator = device.getDeviceCoordinator();
-        return coordinator != null && coordinator.supportsVO2MaxCycling(device);
-    }
-
-    public boolean supportsVO2MaxRunning(GBDevice device) {
-        DeviceCoordinator coordinator = device.getDeviceCoordinator();
-        return coordinator != null && coordinator.supportsVO2MaxRunning(device);
     }
 
     @Override
@@ -144,16 +122,16 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
         tsFrom = (int) (day.getTimeInMillis() / 1000);
         List<? extends Vo2MaxSample> samples = getAllSamples(db, device, tsFrom, tsEnd);
         for (Vo2MaxSample sample : samples) {
-            records.add(new VO2MaxRecord(sample.getTimestamp() / 1000, sample.getValue(), sample.getType()));
+            records.add(new VO2MaxRecord(sample.getTimestamp() / 1000, sample.getValue()));
         }
-        Map<Vo2MaxSample.Type, VO2MaxRecord> latestValues = new HashMap<>();
-        for (Vo2MaxSample.Type type : Vo2MaxSample.Type.values()) {
-            Vo2MaxSample sample = getLatestVo2MaxSample(db, device, type);
-            if (sample != null) {
-                latestValues.put(type, new VO2MaxRecord(sample.getTimestamp() / 1000, sample.getValue(), type));
-            }
+        VO2MaxRecord latestValue = null;
+
+        Vo2MaxSample sample = getLatestVo2MaxSample(db, device);
+        if (sample != null) {
+            latestValue = new VO2MaxRecord(sample.getTimestamp() / 1000, sample.getValue());
         }
-        return new VO2MaxData(records, latestValues);
+
+        return new VO2MaxData(records, latestValue);
     }
 
     @Override
@@ -161,37 +139,23 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
         String formattedDate = new SimpleDateFormat("E, MMM dd").format(getEndDate());
         mDateView.setText(formattedDate);
 
-        List<Entry> runningEntries = new ArrayList<>();
-        List<Entry> cyclingEntries = new ArrayList<>();
+        List<Entry> entries = new ArrayList<>();
+
         vo2MaxData.records.forEach((record) -> {
             float nd = (float) (record.timestamp - this.tsFrom) / (60 * 60 * 24);
-            switch (record.type) {
-                case RUNNING:
-                    runningEntries.add(new Entry(nd, record.value));
-                    break;
-                case CYCLING:
-                    cyclingEntries.add(new Entry(nd, record.value));
-                    break;
-            }
+            entries.add(new Entry(nd, record.value));
         });
         final int[] colors = AbstractDashboardVO2MaxWidget.getColors();
         final float[] segments = AbstractDashboardVO2MaxWidget.getSegments();
         float[] vo2MaxRanges = AbstractDashboardVO2MaxWidget.getVO2MaxRanges();
         final List<ILineDataSet> lineDataSets = new ArrayList<>();
-        if (supportsVO2MaxRunning(device)) {
-            VO2MaxRecord latestRunningRecord = vo2MaxData.getLatestValue(Vo2MaxSample.Type.RUNNING);
-            float runningVO2MaxValue = calculateVO2maxGaugeValue(vo2MaxRanges, latestRunningRecord != null ? latestRunningRecord.value : 0);
-            vo2MaxRunningValue.setText(String.valueOf(latestRunningRecord != null ? Math.round(latestRunningRecord.value) : "-"));
-            gaugeDrawer.drawSegmentedGauge(vo2MaxRunningGauge, colors, segments, runningVO2MaxValue, false, true);
-            lineDataSets.add(createDataSet(runningEntries, getResources().getColor(R.color.vo2max_running_char_line_color), getString(R.string.vo2max_running)));
-        }
-        if (supportsVO2MaxCycling(device)) {
-            VO2MaxRecord latestCyclingRecord = vo2MaxData.getLatestValue(Vo2MaxSample.Type.CYCLING);
-            float cyclingVO2MaxValue = calculateVO2maxGaugeValue(vo2MaxRanges, latestCyclingRecord != null ? latestCyclingRecord.value : 0);
-            gaugeDrawer.drawSegmentedGauge(vo2MaxCyclingGauge, colors, segments, cyclingVO2MaxValue, false, true);
-            vo2MaxCyclingValue.setText(String.valueOf(latestCyclingRecord != null ? Math.round(latestCyclingRecord.value) : "-"));
-            lineDataSets.add(createDataSet(cyclingEntries, getResources().getColor(R.color.vo2max_cycling_char_line_color), getString(R.string.vo2max_cycling)));
-        }
+
+        VO2MaxRecord latestRecord = vo2MaxData.getLatestValue();
+        float value = calculateVO2maxGaugeValue(vo2MaxRanges, latestRecord != null ? latestRecord.value : 0);
+        vo2MaxValue.setText(String.valueOf(latestRecord != null ? Math.round(latestRecord.value) : "-"));
+        gaugeDrawer.drawSegmentedGauge(vo2MaxGauge, colors, segments, value, false, true);
+        lineDataSets.add(createDataSet(entries, getResources().getColor(R.color.vo2max_char_line_color), getString(R.string.vo2max)));
+
         final LineData lineData = new LineData(lineDataSets);
         vo2MaxChart.getXAxis().setValueFormatter(getVO2MaxLineChartValueFormatter());
         vo2MaxChart.setData(lineData);
@@ -259,10 +223,10 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
         return sampleProvider.getAllSamples(tsFrom * 1000L, tsTo * 1000L);
     }
 
-    public Vo2MaxSample getLatestVo2MaxSample(final DBHandler db, final GBDevice device, Vo2MaxSample.Type type) {
+    public Vo2MaxSample getLatestVo2MaxSample(final DBHandler db, final GBDevice device) {
         final DeviceCoordinator coordinator = device.getDeviceCoordinator();
         final Vo2MaxSampleProvider sampleProvider = (Vo2MaxSampleProvider) coordinator.getVo2MaxSampleProvider(device, db.getDaoSession());
-        return  sampleProvider.getLatestSample(type, getTSEnd() * 1000L);
+        return  sampleProvider.getLatestSample(getTSEnd() * 1000L);
     }
 
     private void setupVO2MaxChart() {
@@ -301,27 +265,25 @@ public class VO2MaxFragment extends AbstractChartFragment<VO2MaxFragment.VO2MaxD
     protected static class VO2MaxRecord {
         float value;
         long timestamp;
-        Vo2MaxSample.Type type;
 
-        protected VO2MaxRecord(long timestamp, float value, Vo2MaxSample.Type type) {
+        protected VO2MaxRecord(long timestamp, float value) {
             this.timestamp = timestamp;
             this.value = value;
-            this.type = type;
         }
     }
 
     protected static class VO2MaxData extends ChartsData {
         private final List<? extends VO2MaxRecord> records;
-        private final Map<Vo2MaxSample.Type, VO2MaxRecord> latestValues;
+        private final VO2MaxRecord latestValue;
 
-        protected VO2MaxData(List<? extends VO2MaxRecord> records, Map<Vo2MaxSample.Type, VO2MaxRecord> latestValues) {
+        protected VO2MaxData(List<? extends VO2MaxRecord> records, VO2MaxRecord latestValue) {
             this.records = records;
-            this.latestValues = latestValues;
+            this.latestValue = latestValue;
         }
 
         @Nullable
-        public VO2MaxRecord getLatestValue(Vo2MaxSample.Type type) {
-            return this.latestValues.get(type);
+        public VO2MaxRecord getLatestValue() {
+            return this.latestValue;
         }
     }
 }

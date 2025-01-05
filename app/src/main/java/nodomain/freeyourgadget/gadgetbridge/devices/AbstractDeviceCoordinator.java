@@ -622,16 +622,6 @@ public abstract class AbstractDeviceCoordinator implements DeviceCoordinator {
     }
 
     @Override
-    public boolean supportsVO2MaxCycling(@NonNull GBDevice device) {
-        return false;
-    }
-
-    @Override
-    public boolean supportsVO2MaxRunning(@NonNull GBDevice device) {
-        return false;
-    }
-
-    @Override
     public boolean supportsActiveCalories(@NonNull GBDevice device) {
         return false;
     }

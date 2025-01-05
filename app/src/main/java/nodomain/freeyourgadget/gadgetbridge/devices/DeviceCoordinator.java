@@ -254,8 +254,6 @@ public interface DeviceCoordinator {
     boolean supportsBodyEnergy(@NonNull GBDevice device);
     boolean supportsHrvMeasurement(@NonNull GBDevice device);
     boolean supportsVO2Max(@NonNull GBDevice device);
-    boolean supportsVO2MaxCycling(@NonNull GBDevice device);
-    boolean supportsVO2MaxRunning(@NonNull GBDevice device);
     boolean supportsSleepMeasurement(@NonNull GBDevice device);
     boolean supportsStepCounter(@NonNull GBDevice device);
     boolean supportsSpeedzones(@NonNull GBDevice device);

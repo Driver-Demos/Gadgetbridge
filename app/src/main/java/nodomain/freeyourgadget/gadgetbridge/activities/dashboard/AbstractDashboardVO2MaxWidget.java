@@ -34,7 +34,7 @@ public abstract class AbstractDashboardVO2MaxWidget extends AbstractGaugeWidget 
         try (DBHandler dbHandler = GBApplication.acquireDB()) {
             for (GBDevice dev : devices) {
                 final Vo2MaxSampleProvider sampleProvider = (Vo2MaxSampleProvider) dev.getDeviceCoordinator().getVo2MaxSampleProvider(dev, dbHandler.getDaoSession());
-                final Vo2MaxSample latestSample = sampleProvider.getLatestSample(getVO2MaxType(), dashboardData.timeTo * 1000L);
+                final Vo2MaxSample latestSample = sampleProvider.getLatestSample(dashboardData.timeTo * 1000L);
                 if (latestSample != null && (sample == null || latestSample.getTimestamp() > sample.getTimestamp())) {
                     sample = latestSample;
                 }

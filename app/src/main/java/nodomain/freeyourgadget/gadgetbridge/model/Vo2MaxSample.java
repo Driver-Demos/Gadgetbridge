@@ -17,14 +17,6 @@
 package nodomain.freeyourgadget.gadgetbridge.model;
 
 public interface Vo2MaxSample extends TimeSample {
-    enum Type {
-        ANY,
-        RUNNING,
-        CYCLING
-    }
-
-    Type getType();
-
     /**
      * The VO2 Max value, in ml/kg/min.
      */

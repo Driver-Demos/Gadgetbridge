@@ -1,4 +1,4 @@
-/*  Copyright (C) 2024-2025 a0z, Thomas Kuehne
+/*  Copyright (C) 2024-2025 a0z, José Rebelo, Thomas Kuehne
 
     This file is part of Gadgetbridge.
 
@@ -23,30 +23,26 @@ import nodomain.freeyourgadget.gadgetbridge.activities.DashboardFragment;
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice;
 import nodomain.freeyourgadget.gadgetbridge.model.Vo2MaxSample;
 
-public class DashboardVO2MaxCyclingWidget extends AbstractDashboardVO2MaxWidget {
+public class DashboardVO2MaxWidget extends AbstractDashboardVO2MaxWidget {
 
-    public DashboardVO2MaxCyclingWidget() {
-        super(R.string.vo2max_cycling, "vo2max");
+    public DashboardVO2MaxWidget() {
+        super(R.string.menuitem_vo2_max, "vo2max");
     }
 
-    public static DashboardVO2MaxCyclingWidget newInstance(final DashboardFragment.DashboardData dashboardData) {
-        final DashboardVO2MaxCyclingWidget fragment = new DashboardVO2MaxCyclingWidget();
+    public static DashboardVO2MaxWidget newInstance(final DashboardFragment.DashboardData dashboardData) {
+        final DashboardVO2MaxWidget fragment = new DashboardVO2MaxWidget();
         final Bundle args = new Bundle();
         args.putSerializable(ARG_DASHBOARD_DATA, dashboardData);
         fragment.setArguments(args);
         return fragment;
     }
 
-    public Vo2MaxSample.Type getVO2MaxType() {
-        return Vo2MaxSample.Type.CYCLING;
-    }
-
     public String getWidgetKey() {
-        return "vo2max_cycling";
+        return "vo2max";
     }
 
     @Override
     protected boolean isSupportedBy(final GBDevice device) {
-        return device.getDeviceCoordinator().supportsVO2MaxCycling(device);
+        return device.getDeviceCoordinator().supportsVO2Max(device);
     }
 }
