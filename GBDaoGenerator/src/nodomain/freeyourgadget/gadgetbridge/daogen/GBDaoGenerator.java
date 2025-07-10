@@ -15,6 +15,14 @@
  */
 package nodomain.freeyourgadget.gadgetbridge.daogen;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+
 import de.greenrobot.daogenerator.DaoGenerator;
 import de.greenrobot.daogenerator.Entity;
 import de.greenrobot.daogenerator.Index;
@@ -205,7 +213,19 @@ public class GBDaoGenerator {
         addGenericHrvValueSample(schema, user, device);
         addGenericTemperatureSample(schema, user, device);
 
-        new DaoGenerator().generateAll(schema, "app/src/main/java");
+        final String outDir = "app/build/generated/sources/gbdao";
+        Files.walkFileTree(new File(outDir).toPath(), new SimpleFileVisitor<>() {
+            @SuppressWarnings("NullableProblems")
+            @Override
+            public FileVisitResult visitFile(final Path file, final BasicFileAttributes attrs) throws IOException {
+                if (file.toString().endsWith(".java")) {
+                    System.out.println("Deleting: " + file);
+                    Files.delete(file);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        new DaoGenerator().generateAll(schema, outDir);
     }
 
     private static Entity addTag(Schema schema) {
