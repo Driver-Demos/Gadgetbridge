@@ -42,6 +42,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
 import org.slf4j.Logger;
@@ -78,6 +79,7 @@ import nodomain.freeyourgadget.gadgetbridge.entities.UltrahumanActivitySample;
 import nodomain.freeyourgadget.gadgetbridge.entities.UltrahumanDeviceStateSample;
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice;
 import nodomain.freeyourgadget.gadgetbridge.model.BatteryState;
+import nodomain.freeyourgadget.gadgetbridge.service.btle.AbstractBTLEDeviceSupport;
 import nodomain.freeyourgadget.gadgetbridge.service.btle.AbstractBTLESingleDeviceSupport;
 import nodomain.freeyourgadget.gadgetbridge.service.btle.BLETypeConversions;
 import nodomain.freeyourgadget.gadgetbridge.service.btle.GattService;
@@ -731,9 +733,9 @@ public class UltrahumanDeviceSupport extends AbstractBTLESingleDeviceSupport {
         }
 
         @Override
-        public boolean run(BluetoothGatt gatt) {
+        public int run(@NonNull BluetoothGatt gatt, @NonNull AbstractBTLEDeviceSupport deviceSupport, int deviceIdx) {
             LOG.debug("GB>>UH write {} {}", Characteristic, StringUtils.bytesToHex(getValue()));
-            return super.run(gatt);
+            return super.run(gatt, deviceSupport, deviceIdx);
         }
     }
 
@@ -747,9 +749,9 @@ public class UltrahumanDeviceSupport extends AbstractBTLESingleDeviceSupport {
         }
 
         @Override
-        public boolean run(BluetoothGatt gatt) {
+        public int run(@NonNull BluetoothGatt gatt, @NonNull AbstractBTLEDeviceSupport deviceSupport, int deviceIdx) {
             LOG.debug("GB>>UH read {}", Characteristic);
-            return super.run(gatt);
+            return super.run(gatt, deviceSupport, deviceIdx);
         }
     }
 
