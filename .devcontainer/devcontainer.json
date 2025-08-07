@@ -1,0 +1,19 @@
+{
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "redhat.java",
+                "adelphes.android-dev-ext"
+            ]
+        }
+    },
+    "runArgs": [
+        "--init",
+        "--network=host",
+        "--device=/dev/bus",
+        "--privileged"
+    ]
+}
