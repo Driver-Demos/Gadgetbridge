@@ -271,8 +271,12 @@
             android:label="@string/devicetype_generic_thermal_printer"
             android:parentActivityName=".activities.ControlCenterv2" />
         <activity
-            android:name=".activities.FwAppInstallerActivity"
+            android:name=".activities.install.FwAppInstallerActivity"
             android:label="@string/title_activity_fw_app_insaller"
+            android:parentActivityName=".activities.ControlCenterv2" />
+        <activity
+            android:name=".activities.install.GpxRouteInstallerActivity"
+            android:label="@string/title_activity_gps_track_installer"
             android:parentActivityName=".activities.ControlCenterv2" />
         <activity
             android:name=".activities.install.FileInstallerActivity"
@@ -605,10 +609,6 @@
                 <action android:name="nodomain.freeyourgadget.gadgetbridge.callcontrol" />
             </intent-filter>
         </receiver>
-        <receiver
-            android:name=".database.PeriodicExporter"
-            android:enabled="true"
-            android:exported="false" />
         <!--
             forcing the DebugActivity to portrait mode avoids crashes with the progress
             dialog when changing orientation

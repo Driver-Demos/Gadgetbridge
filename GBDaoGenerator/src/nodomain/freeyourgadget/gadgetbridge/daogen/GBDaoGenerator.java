@@ -58,7 +58,7 @@ public class GBDaoGenerator {
 
 
     public static void main(String[] args) throws Exception {
-        final Schema schema = new Schema(107, MAIN_PACKAGE + ".entities");
+        final Schema schema = new Schema(110, MAIN_PACKAGE + ".entities");
 
         Entity userAttributes = addUserAttributes(schema);
         Entity user = addUserInfo(schema, userAttributes);
@@ -171,6 +171,8 @@ public class GBDaoGenerator {
 
         addHuaweiActivitySample(schema, user, device);
         addHuaweiStressSample(schema, user, device);
+        addHuaweiSleepStageSample(schema, user, device);
+        addHuaweiSleepStatsSample(schema, user, device);
 
         addUltrahumanActivitySample(schema, user, device);
         addUltrahumanDeviceStateSample(schema, user, device);
@@ -208,6 +210,8 @@ public class GBDaoGenerator {
         addGenericHrvValueSample(schema, user, device);
         addGenericTemperatureSample(schema, user, device);
         addGenericSleepStageSample(schema, user, device);
+        addGenericTrainingLoadAcuteSample(schema, user, device);
+        addGenericTrainingLoadChronicSample(schema, user, device);
 
         new DaoGenerator().generateAll(schema, "app/src/main/java");
     }
@@ -1559,6 +1563,39 @@ public class GBDaoGenerator {
         return stressSample;
     }
 
+    private static Entity addHuaweiSleepStageSample(Schema schema, Entity user, Entity device) {
+        Entity sleepStageSample = addEntity(schema, "HuaweiSleepStageSample");
+        addCommonTimeSampleProperties("AbstractTimeSample", sleepStageSample, user, device);
+        sleepStageSample.addIntProperty("stage").notNull();
+        return sleepStageSample;
+    }
+
+    private static Entity addHuaweiSleepStatsSample(Schema schema, Entity user, Entity device) {
+        Entity sample = addEntity(schema, "HuaweiSleepStatsSample");
+        addCommonTimeSampleProperties("AbstractTimeSample", sample, user, device);
+        sample.addIntProperty("sleepScore").notNull();
+        sample.addLongProperty("bedTime").notNull();
+        sample.addLongProperty("risingTime").notNull();
+        final Property wakeupTime = sample.addLongProperty("wakeupTime").notNull().getProperty();
+        sample.addIntProperty("sleepDataQuality").notNull();
+        sample.addIntProperty("deepPart").notNull();
+        sample.addIntProperty("snoreFreq").notNull();
+        sample.addIntProperty("sleepLatency").notNull();
+        sample.addIntProperty("sleepEfficiency").notNull();
+        sample.addIntProperty("minHeartRate").notNull();
+        sample.addIntProperty("maxHeartRate").notNull();
+        sample.addDoubleProperty("minOxygenSaturation").notNull();
+        sample.addDoubleProperty("maxOxygenSaturation").notNull();
+        sample.addDoubleProperty("minBreathRate").notNull();
+        sample.addDoubleProperty("maxBreathRate").notNull();
+
+        final Index indexWakeUp = new Index();
+        indexWakeUp.addProperty(wakeupTime);
+        sample.addIndex(indexWakeUp);
+
+        return sample;
+    }
+
     private static Entity addHuaweiWorkoutSummarySample(Schema schema, Entity user, Entity device) {
         Entity workoutSummary = addEntity(schema, "HuaweiWorkoutSummarySample");
 
@@ -1923,5 +1960,19 @@ public class GBDaoGenerator {
         sleepStageSample.addIntProperty("duration").notNull();
         sleepStageSample.addIntProperty("stage").notNull();
         return sleepStageSample;
+    }
+
+    private static Entity addGenericTrainingLoadAcuteSample(Schema schema, Entity user, Entity device) {
+        Entity sample = addEntity(schema, "GenericTrainingLoadAcuteSample");
+        addCommonTimeSampleProperties("AbstractTimeSample", sample, user, device);
+        sample.addIntProperty("value").notNull();
+        return sample;
+    }
+
+    private static Entity addGenericTrainingLoadChronicSample(Schema schema, Entity user, Entity device) {
+        Entity sample = addEntity(schema, "GenericTrainingLoadChronicSample");
+        addCommonTimeSampleProperties("AbstractTimeSample", sample, user, device);
+        sample.addIntProperty("value").notNull();
+        return sample;
     }
 }
