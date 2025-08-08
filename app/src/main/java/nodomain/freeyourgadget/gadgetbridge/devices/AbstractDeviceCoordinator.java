@@ -26,6 +26,8 @@ import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.le.ScanFilter;
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 
 import androidx.annotation.DrawableRes;
@@ -212,7 +214,28 @@ public abstract class AbstractDeviceCoordinator implements DeviceCoordinator {
                 LOG.info("device to delete not found in db: {}", gbDevice);
             }
         } catch (Exception e) {
-            throw new GBException("Error deleting device: " + e.getMessage(), e);
+            LOG.warn("deleteDevice data cleanup failed", e);
+            throw new GBException("Error deleting device: " + e.getLocalizedMessage(), e);
+        }
+
+        // deleting data (above) and vacuuming the database (below) can both take quite a while
+        // so release and reacquire the dbLock
+        try (DBHandler dbHandler = GBApplication.acquireDB()) {
+            SQLiteDatabase db = dbHandler.getDatabase();
+            db.execSQL("VACUUM");
+            // GB typically has no write ahead log so wal_checkpoint shouldn't be
+            // required but do it anyway to be on the safe side
+            try (Cursor res = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE);", new String[0])) {
+                if (res.moveToNext()) {
+                    int busy = res.getInt(0);
+                    int log = res.getInt(1);
+                    int checkpointed = res.getInt(2);
+                    LOG.debug("deleteDevice wal_checkpoint busy:{} log:{} checkpointed:{}", busy, log, checkpointed);
+                }
+            }
+        } catch (Exception e) {
+            LOG.warn("deleteDevice DB cleanup failed", e);
+            throw new GBException("Error deleting device: " + e.getLocalizedMessage(), e);
         }
     }
 
