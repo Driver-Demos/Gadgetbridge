@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -175,11 +176,20 @@
             android:id="@+id/sleep_details"
             android:layout_width="fill_parent"
             android:layout_height="300dp"
-            android:layout_marginTop="15dp"
-            android:layout_marginBottom="25dp"
             android:layout_marginStart="2dp"
+            android:layout_marginTop="15dp"
             android:layout_marginEnd="2dp"
-            android:layout_weight="4"  />
+            android:layout_marginBottom="25dp"
+            android:layout_weight="4" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/sleep_chart_overlay_group"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="4"
+            app:singleSelection="true"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"/>
 
         <com.github.mikephil.charting.charts.LineChart
             android:id="@+id/sleepchart"

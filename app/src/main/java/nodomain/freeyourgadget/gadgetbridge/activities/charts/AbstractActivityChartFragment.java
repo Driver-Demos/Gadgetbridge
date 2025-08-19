@@ -343,6 +343,19 @@ public abstract class AbstractActivityChartFragment<D extends ChartsData> extend
         return result;
     }
 
+    public List<Integer> prepareHR(List<? extends ActivitySample> samples) {
+        List<Integer> result = new ArrayList<>();
+        if (samples.isEmpty()) {
+            return result;
+        }
+
+        for (ActivitySample sample : samples) {
+            result.add(sample.getHeartRate());
+        }
+
+        return result;
+    }
+
     protected int getIndexOfActivity(ActivityKind kind) {
         return switch (kind) {
             case DEEP_SLEEP -> 0;
