@@ -30,8 +30,6 @@ import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -62,6 +60,8 @@ import nodomain.freeyourgadget.gadgetbridge.GBApplication;
 import nodomain.freeyourgadget.gadgetbridge.R;
 import nodomain.freeyourgadget.gadgetbridge.activities.HeartRateUtils;
 import nodomain.freeyourgadget.gadgetbridge.activities.charts.SleepAnalysis.SleepSession;
+import nodomain.freeyourgadget.gadgetbridge.activities.charts.sleep.SimpleIntSleepDetailsOverlay;
+import nodomain.freeyourgadget.gadgetbridge.activities.charts.sleep.SleepDetailsView;
 import nodomain.freeyourgadget.gadgetbridge.activities.dashboard.GaugeDrawer;
 import nodomain.freeyourgadget.gadgetbridge.database.DBHandler;
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice;
@@ -245,7 +245,7 @@ public class SleepDailyFragment extends SleepFragment<SleepDailyFragment.MyChart
             mSleepDetailsView.setData(mcd.getStages());
         }
         if(mcd.getHr() != null) {
-            mSleepDetailsView.setOverlay(mcd.getHr());
+            mSleepDetailsView.setOverlay(new SimpleIntSleepDetailsOverlay(20, 140, mcd.getHr()));
         }
 
         Date date = new Date((long) this.getTSEnd() * 1000);
