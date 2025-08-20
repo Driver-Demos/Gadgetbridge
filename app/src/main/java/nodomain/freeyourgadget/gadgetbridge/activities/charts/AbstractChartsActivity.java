@@ -16,7 +16,6 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>. */
 package nodomain.freeyourgadget.gadgetbridge.activities.charts;
 
-import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -38,9 +37,10 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +55,7 @@ import java.util.Objects;
 
 import nodomain.freeyourgadget.gadgetbridge.GBApplication;
 import nodomain.freeyourgadget.gadgetbridge.R;
+import nodomain.freeyourgadget.gadgetbridge.activities.AbstractFragmentStateAdapter;
 import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBFragmentActivity;
 import nodomain.freeyourgadget.gadgetbridge.impl.GBDevice;
 import nodomain.freeyourgadget.gadgetbridge.util.DateTimeUtils;
@@ -169,16 +170,23 @@ public abstract class AbstractChartsActivity extends AbstractGBFragmentActivity 
         enableSwipeRefresh(true);
 
         // Set up the ViewPager with the sections adapter.
-        final NonSwipeableViewPager viewPager = findViewById(R.id.charts_pager);
+        final ViewPager2 viewPager = findViewById(R.id.charts_pager);
+        TabLayout tabLayout = findViewById(R.id.charts_pagerTabStrip);
+
         viewPager.setAdapter(getPagerAdapter());
+
+        new TabLayoutMediator(tabLayout, viewPager,
+                (tab, position) -> {
+            tab.setText(((AbstractFragmentStateAdapter) viewPager.getAdapter()).getPageTitle(position));
+                }).attach();
+
         if (tabFragmentIdToOpen > -1) {
             viewPager.setCurrentItem(tabFragmentIdToOpen);  // open the tab as specified in the intent
         }
 
-        viewPager.setAllowSwipe(singleFragmentName == null && GBApplication.getPrefs().getBoolean("charts_allow_swipe", true));
+        viewPager.setUserInputEnabled(singleFragmentName == null && GBApplication.getPrefs().getBoolean("charts_allow_swipe", true));
 
         if (singleFragmentName != null) {
-            final TabLayout tabLayout = findViewById(R.id.charts_pagerTabStrip);
             tabLayout.setVisibility(TextView.GONE);
         }
 
@@ -189,21 +197,6 @@ public abstract class AbstractChartsActivity extends AbstractGBFragmentActivity 
                 actionBar.setTitle(actionbarTitle);
             }
         }
-
-        viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
-            @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-            }
-
-            @Override
-            public void onPageSelected(int position) {
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int state) {
-                enableSwipeRefresh(state == ViewPager.SCROLL_STATE_IDLE);
-            }
-        });
 
         dateBar = findViewById(R.id.charts_date_bar);
         mDateControl = findViewById(R.id.charts_text_date);

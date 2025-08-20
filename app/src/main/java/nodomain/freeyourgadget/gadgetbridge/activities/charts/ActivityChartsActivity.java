@@ -25,7 +25,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentStatePagerAdapter;
 
 import java.util.ArrayList;
@@ -35,7 +35,7 @@ import java.util.Locale;
 
 import nodomain.freeyourgadget.gadgetbridge.GBApplication;
 import nodomain.freeyourgadget.gadgetbridge.R;
-import nodomain.freeyourgadget.gadgetbridge.activities.AbstractFragmentPagerAdapter;
+import nodomain.freeyourgadget.gadgetbridge.activities.AbstractFragmentStateAdapter;
 import nodomain.freeyourgadget.gadgetbridge.activities.AbstractGBFragment;
 import nodomain.freeyourgadget.gadgetbridge.activities.devicesettings.DeviceSettingsPreferenceConst;
 import nodomain.freeyourgadget.gadgetbridge.devices.DeviceCoordinator;
@@ -49,8 +49,8 @@ public class ActivityChartsActivity extends AbstractChartsActivity {
     LimitedQueue<Integer, ActivityAmounts> mActivityAmountCache = new LimitedQueue<>(60);
 
     @Override
-    protected AbstractFragmentPagerAdapter createFragmentPagerAdapter(final FragmentManager fragmentManager) {
-        return new SectionsPagerAdapter(fragmentManager);
+    protected AbstractFragmentStateAdapter createFragmentStateAdapter(final FragmentActivity fragmentActivity) {
+        return new SectionsStateAdapter(fragmentActivity);
     }
 
     @Override
@@ -154,14 +154,14 @@ public class ActivityChartsActivity extends AbstractChartsActivity {
      * A {@link FragmentStatePagerAdapter} that returns a fragment corresponding to
      * one of the sections/tabs/pages.
      */
-    private class SectionsPagerAdapter extends AbstractFragmentPagerAdapter {
-        SectionsPagerAdapter(FragmentManager fm) {
-            super(fm);
+    private class SectionsStateAdapter extends AbstractFragmentStateAdapter {
+        SectionsStateAdapter(FragmentActivity activity) {
+            super(activity);
         }
 
         @NonNull
         @Override
-        public Fragment getItem(int position) {
+        public Fragment createFragment(int position) {
             final DeviceCoordinator coordinator = getDevice().getDeviceCoordinator();
             // getItem is called to instantiate the fragment for the given page.
             switch (enabledTabsList.get(position)) {
@@ -209,7 +209,7 @@ public class ActivityChartsActivity extends AbstractChartsActivity {
         }
 
         @Override
-        public int getCount() {
+        public int getItemCount() {
             return enabledTabsList.size();
         }
 

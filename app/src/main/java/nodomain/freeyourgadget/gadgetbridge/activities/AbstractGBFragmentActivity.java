@@ -19,7 +19,7 @@ package nodomain.freeyourgadget.gadgetbridge.activities;
 
 import android.os.Bundle;
 
-import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.viewpager.widget.PagerAdapter;
@@ -46,7 +46,7 @@ public abstract class AbstractGBFragmentActivity extends AbstractGBActivity {
      * may be best to switch to a
      * {@link FragmentStatePagerAdapter}.
      */
-    private AbstractFragmentPagerAdapter mSectionsPagerAdapter;
+    private AbstractFragmentStateAdapter mSectionsStateAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,19 +54,19 @@ public abstract class AbstractGBFragmentActivity extends AbstractGBActivity {
 
         // Create the adapter that will return a fragment for each of the three
         // primary sections of the activity.
-        mSectionsPagerAdapter = createFragmentPagerAdapter(getSupportFragmentManager());
+        mSectionsStateAdapter = createFragmentStateAdapter(this);
     }
 
-    public AbstractFragmentPagerAdapter getPagerAdapter() {
-        return mSectionsPagerAdapter;
+    public AbstractFragmentStateAdapter getPagerAdapter() {
+        return mSectionsStateAdapter;
     }
 
     /**
      * Creates a PagerAdapter that will create the fragments to be used with this
      * activity. The fragments should typically extend AbstractGBFragment
      *
-     * @param fragmentManager
+     * @param fragmentActivity
      * @return
      */
-    protected abstract AbstractFragmentPagerAdapter createFragmentPagerAdapter(FragmentManager fragmentManager);
+    protected abstract AbstractFragmentStateAdapter createFragmentStateAdapter(FragmentActivity fragmentActivity);
 }
